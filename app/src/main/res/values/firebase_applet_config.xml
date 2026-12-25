@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<resources>
+    <string name="firestore_database_id" translatable="false">ai-studio-android-mechlab-1c54c2e2-a20a-4930-9275-07809f2ff2c2</string>
+    <string name="recaptcha_site_key" translatable="false">6Ld9zFAuAAAAAJfHcxkvCjdeZH_DzlcaV3xBBguK</string>
+</resources>

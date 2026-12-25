@@ -1,0 +1,6 @@
+{
+  "name": "MECHLAB",
+  "description": "3D engineering sandbox with materials library, engines, projectile testing lab, industrial construction, physics simulation, cloud project storage, and AI Engineer.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

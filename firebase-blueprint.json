@@ -1,0 +1,90 @@
+{
+  "entities": {
+    "Project": {
+      "title": "Project",
+      "description": "A user-authored 3D engineering assembly containing parts, connections, and metadata.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "name": { "type": "string", "description": "Project display name (1..100 chars)." },
+        "category": {
+          "type": "string",
+          "enum": ["ENGINE", "ROBOT", "FACTORY", "POWER_PLANT", "SPACE_STATION", "CUSTOM", "AI_GENERATED"],
+          "description": "Engineering category."
+        },
+        "description": { "type": "string", "description": "Brief summary (0..500 chars)." },
+        "parts": { "type": "array", "description": "Native list of part maps (max 150)." },
+        "connections": { "type": "array", "description": "Native list of connection maps (max 300)." },
+        "partCount": { "type": "integer", "description": "Cached count of parts (0..150)." },
+        "totalMassKg": { "type": "number", "description": "Cached total mass in kg." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "name", "category", "description", "parts", "connections", "partCount", "totalMassKg", "createdAt", "updatedAt"]
+    },
+    "CustomMaterial": {
+      "title": "CustomMaterial",
+      "description": "A custom user-defined engineering material with physical and visual properties.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "name": { "type": "string", "description": "Material name (1..80 chars)." },
+        "category": {
+          "type": "string",
+          "enum": ["METAL", "COMPOSITE", "CERAMIC", "POLYMER", "EXPERIMENTAL"],
+          "description": "Material class."
+        },
+        "density": { "type": "number", "description": "Density in kg/m3." },
+        "yieldStrength": { "type": "number", "description": "Yield strength in MPa." },
+        "elasticity": { "type": "number", "description": "Elasticity factor (0..1)." },
+        "thermalConductivity": { "type": "number", "description": "Thermal conductivity in W/mK." },
+        "electricalConductivity": { "type": "number", "description": "Electrical conductivity in S/m." },
+        "meltingPointC": { "type": "number", "description": "Melting temperature in Celsius." },
+        "metallic": { "type": "number", "description": "Metallic sheen (0..1)." },
+        "roughness": { "type": "number", "description": "Surface roughness (0..1)." },
+        "colorHex": { "type": "string", "description": "Hex color string (#RRGGBB)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "name", "category", "density", "yieldStrength", "elasticity", "thermalConductivity", "electricalConductivity", "meltingPointC", "metallic", "roughness", "colorHex", "createdAt", "updatedAt"]
+    },
+    "Projectile": {
+      "title": "Projectile",
+      "description": "A custom virtual test projectile for the safe ballistics simulation lab.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "name": { "type": "string", "description": "Projectile name (1..80 chars)." },
+        "shape": {
+          "type": "string",
+          "enum": ["AP", "HE", "SLUG", "WEDGE", "SPHERE", "PLASMA"],
+          "description": "Virtual projectile geometry."
+        },
+        "materialId": { "type": "string", "description": "Material ID reference." },
+        "caliberMm": { "type": "number", "description": "Diameter in mm (5..1000)." },
+        "lengthMm": { "type": "number", "description": "Length in mm (10..3000)." },
+        "velocityMs": { "type": "number", "description": "Launch velocity in m/s (50..10000)." },
+        "spinRate": { "type": "number", "description": "Spin rate in RPM (0..50000)." },
+        "trailColorHex": { "type": "string", "description": "Hex color string (#RRGGBB)." },
+        "massKg": { "type": "number", "description": "Computed mass in kg." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "name", "shape", "materialId", "caliberMm", "lengthMm", "velocityMs", "spinRate", "trailColorHex", "massKg", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/projects/{projectId}": {
+      "schema": { "$ref": "Project" },
+      "description": "User-owned saved 3D engineering projects."
+    },
+    "/users/{userId}/customMaterials/{materialId}": {
+      "schema": { "$ref": "CustomMaterial" },
+      "description": "User-owned custom engineering materials."
+    },
+    "/users/{userId}/projectiles/{projectileId}": {
+      "schema": { "$ref": "Projectile" },
+      "description": "User-owned custom virtual ballistics projectiles."
+    }
+  }
+}

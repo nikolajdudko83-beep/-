@@ -1,0 +1,141 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Hardened global helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidHexColor(c) {
+      return c is string && c.size() >= 7 && c.size() <= 9 && c.matches('^#[0-9A-Fa-f]{6,8}$');
+    }
+
+    function isValidProject(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+             data.category in ['ENGINE', 'ROBOT', 'FACTORY', 'POWER_PLANT', 'SPACE_STATION', 'CUSTOM', 'AI_GENERATED'] &&
+             data.description is string && data.description.size() <= 500 &&
+             data.parts is list && data.parts.size() <= 150 &&
+             (data.parts.size() == 0 || data.parts[0] is map) &&
+             data.connections is list && data.connections.size() <= 300 &&
+             (data.connections.size() == 0 || data.connections[0] is map) &&
+             data.partCount is int && data.partCount >= 0 && data.partCount <= 150 &&
+             data.totalMassKg is number && data.totalMassKg >= 0 && data.totalMassKg <= 1000000000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCustomMaterial(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+             data.category in ['METAL', 'COMPOSITE', 'CERAMIC', 'POLYMER', 'EXPERIMENTAL'] &&
+             data.density is number && data.density >= 1 && data.density <= 50000 &&
+             data.yieldStrength is number && data.yieldStrength >= 0.1 && data.yieldStrength <= 100000 &&
+             data.elasticity is number && data.elasticity >= 0 && data.elasticity <= 1 &&
+             data.thermalConductivity is number && data.thermalConductivity >= 0 && data.thermalConductivity <= 10000 &&
+             data.electricalConductivity is number && data.electricalConductivity >= 0 && data.electricalConductivity <= 1000000000 &&
+             data.meltingPointC is number && data.meltingPointC >= -270 && data.meltingPointC <= 50000 &&
+             data.metallic is number && data.metallic >= 0 && data.metallic <= 1 &&
+             data.roughness is number && data.roughness >= 0 && data.roughness <= 1 &&
+             isValidHexColor(data.colorHex) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidProjectile(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+             data.shape in ['AP', 'HE', 'SLUG', 'WEDGE', 'SPHERE', 'PLASMA'] &&
+             data.materialId is string && data.materialId.size() >= 1 && data.materialId.size() <= 80 &&
+             data.caliberMm is number && data.caliberMm >= 5 && data.caliberMm <= 1000 &&
+             data.lengthMm is number && data.lengthMm >= 10 && data.lengthMm <= 3000 &&
+             data.velocityMs is number && data.velocityMs >= 50 && data.velocityMs <= 10000 &&
+             data.spinRate is number && data.spinRate >= 0 && data.spinRate <= 50000 &&
+             isValidHexColor(data.trailColorHex) &&
+             data.massKg is number && data.massKg > 0 && data.massKg <= 50000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/projects/{projectId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(projectId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(projectId) &&
+                       incoming().keys().hasAll(['userId', 'name', 'category', 'description', 'parts', 'connections', 'partCount', 'totalMassKg', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'name', 'category', 'description', 'parts', 'connections', 'partCount', 'totalMassKg', 'createdAt', 'updatedAt']) &&
+                       isValidProject(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(projectId) &&
+                       isValidProject(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['name', 'category', 'description', 'parts', 'connections', 'partCount', 'totalMassKg', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(projectId);
+    }
+
+    match /users/{userId}/customMaterials/{materialId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(materialId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(materialId) &&
+                       incoming().keys().hasAll(['userId', 'name', 'category', 'density', 'yieldStrength', 'elasticity', 'thermalConductivity', 'electricalConductivity', 'meltingPointC', 'metallic', 'roughness', 'colorHex', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'name', 'category', 'density', 'yieldStrength', 'elasticity', 'thermalConductivity', 'electricalConductivity', 'meltingPointC', 'metallic', 'roughness', 'colorHex', 'createdAt', 'updatedAt']) &&
+                       isValidCustomMaterial(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(materialId) &&
+                       isValidCustomMaterial(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['name', 'category', 'density', 'yieldStrength', 'elasticity', 'thermalConductivity', 'electricalConductivity', 'meltingPointC', 'metallic', 'roughness', 'colorHex', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(materialId);
+    }
+
+    match /users/{userId}/projectiles/{projectileId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(projectileId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(projectileId) &&
+                       incoming().keys().hasAll(['userId', 'name', 'shape', 'materialId', 'caliberMm', 'lengthMm', 'velocityMs', 'spinRate', 'trailColorHex', 'massKg', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'name', 'shape', 'materialId', 'caliberMm', 'lengthMm', 'velocityMs', 'spinRate', 'trailColorHex', 'massKg', 'createdAt', 'updatedAt']) &&
+                       isValidProjectile(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(projectileId) &&
+                       isValidProjectile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['name', 'shape', 'materialId', 'caliberMm', 'lengthMm', 'velocityMs', 'spinRate', 'trailColorHex', 'massKg', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(projectileId);
+    }
+  }
+}
